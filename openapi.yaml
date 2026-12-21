@@ -1,0 +1,249 @@
+openapi: 3.0.3
+info:
+  title: BankApiScope Mock ASPSP
+  version: 0.1.0
+  description: >
+    Berlin Group NextGenPSD2-flavoured mock bank for PSD2 / Open Banking
+    API testing. Inspired by the standard; not certified, not conformant.
+    Synthetic data only. SCA is simulated via a deterministic decision
+    hook (see docs/adr/0002-mock-vs-real-scope.md).
+servers:
+  - url: http://127.0.0.1:8765
+paths:
+  /health:
+    get:
+      summary: Health check
+      responses: { "200": { description: OK } }
+  /oauth2/token:
+    post:
+      summary: TPP access token (client credentials)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [grant_type, client_id, client_secret]
+              properties:
+                grant_type: { type: string, enum: [client_credentials] }
+                client_id: { type: string }
+                client_secret: { type: string }
+                scope: { type: string, example: "ais pis" }
+      responses:
+        "200": { description: Token issued }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+  /test/reset:
+    post:
+      summary: Reset mock state (test-only)
+      responses: { "200": { description: State reset to seed data } }
+  /v1/consents:
+    post:
+      summary: Create AIS consent
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [access, validUntil]
+              properties:
+                access:
+                  type: object
+                  properties:
+                    accounts:
+                      type: array
+                      items:
+                        type: object
+                        properties: { iban: { type: string } }
+                    allAccounts: { type: string, enum: [allAccounts] }
+                recurringIndicator: { type: boolean }
+                validUntil: { type: string, format: date-time }
+                frequencyPerDay: { type: integer }
+      responses:
+        "201": { description: Consent created, status received }
+        "400": { $ref: "#/components/responses/Error" }
+  /v1/consents/{consentId}:
+    get:
+      summary: Read consent
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: "#/components/parameters/ConsentId" }]
+      responses: { "200": { description: Consent }, "404": { $ref: "#/components/responses/Error" } }
+    delete:
+      summary: Terminate consent (TPP revocation)
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: "#/components/parameters/ConsentId" }]
+      responses: { "200": { description: Terminated } }
+  /v1/consents/{consentId}/status:
+    get:
+      summary: Consent status
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: "#/components/parameters/ConsentId" }]
+      responses: { "200": { description: Status } }
+  /v1/consents/{consentId}/authorisations:
+    post:
+      summary: SCA simulation for consent (deterministic decision hook)
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: "#/components/parameters/ConsentId" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [decision]
+              properties:
+                decision: { type: string, enum: [approve, deny] }
+      responses: { "200": { description: SCA outcome } }
+  /v1/accounts:
+    get:
+      summary: List accounts under consent
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: "#/components/parameters/ConsentIdHeader" }]
+      responses: { "200": { description: Accounts }, "403": { $ref: "#/components/responses/Error" } }
+  /v1/accounts/{accountId}:
+    get:
+      summary: Read one account
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { $ref: "#/components/parameters/AccountId" }
+        - { $ref: "#/components/parameters/ConsentIdHeader" }
+      responses: { "200": { description: Account }, "404": { $ref: "#/components/responses/Error" } }
+  /v1/accounts/{accountId}/balances:
+    get:
+      summary: Account balances
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { $ref: "#/components/parameters/AccountId" }
+        - { $ref: "#/components/parameters/ConsentIdHeader" }
+      responses: { "200": { description: Balances } }
+  /v1/accounts/{accountId}/transactions:
+    get:
+      summary: Account transactions (paginated)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { $ref: "#/components/parameters/AccountId" }
+        - { $ref: "#/components/parameters/ConsentIdHeader" }
+        - { name: page, in: query, schema: { type: integer, default: 1 } }
+        - { name: pageSize, in: query, schema: { type: integer, default: 10 } }
+      responses: { "200": { description: Transactions page } }
+  /v1/payments/sepa-credit-transfers:
+    post:
+      summary: Initiate SEPA credit transfer (PIS)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [debtorAccount, creditorAccount, creditorName, instructedAmount]
+              properties:
+                debtorAccount: { $ref: "#/components/schemas/AccountRef" }
+                creditorAccount: { $ref: "#/components/schemas/AccountRef" }
+                creditorName: { type: string }
+                instructedAmount: { $ref: "#/components/schemas/Amount" }
+                remittanceInformationUnstructured: { type: string }
+      responses:
+        "201": { description: Payment initiated, status RCVD }
+        "400": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /v1/payments/sepa-credit-transfers/{paymentId}:
+    get:
+      summary: Read payment
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: "#/components/parameters/PaymentId" }]
+      responses: { "200": { description: Payment } }
+  /v1/payments/sepa-credit-transfers/{paymentId}/status:
+    get:
+      summary: Payment status (RCVD/ACCP/ACTC/RJCT)
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: "#/components/parameters/PaymentId" }]
+      responses: { "200": { description: Status } }
+  /v1/payments/sepa-credit-transfers/{paymentId}/authorisations:
+    post:
+      summary: SCA simulation for payment
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: "#/components/parameters/PaymentId" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [decision]
+              properties:
+                decision: { type: string, enum: [approve, deny] }
+      responses: { "200": { description: SCA outcome, ACTC or RJCT } }
+  /v1/funds-confirmations:
+    post:
+      summary: Confirmation of funds (CBPII)
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [account, instructedAmount]
+              properties:
+                account: { $ref: "#/components/schemas/AccountRef" }
+                instructedAmount: { $ref: "#/components/schemas/Amount" }
+      responses: { "200": { description: fundsAvailable boolean } }
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer }
+  parameters:
+    ConsentId:
+      name: consentId
+      in: path
+      required: true
+      schema: { type: string }
+    AccountId:
+      name: accountId
+      in: path
+      required: true
+      schema: { type: string }
+    PaymentId:
+      name: paymentId
+      in: path
+      required: true
+      schema: { type: string }
+    ConsentIdHeader:
+      name: Consent-ID
+      in: header
+      required: true
+      schema: { type: string }
+  schemas:
+    AccountRef:
+      type: object
+      properties: { iban: { type: string } }
+    Amount:
+      type: object
+      properties:
+        currency: { type: string, example: EUR }
+        amount: { type: string, example: "25.00" }
+    TppMessages:
+      type: object
+      properties:
+        tppMessages:
+          type: array
+          items:
+            type: object
+            properties:
+              category: { type: string, enum: [ERROR, WARNING] }
+              code: { type: string, example: CONSENT_INVALID }
+              text: { type: string }
+  responses:
+    Error:
+      description: Berlin-Group-style error
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/TppMessages" }

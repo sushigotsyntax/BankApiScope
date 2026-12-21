@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "bankapiscope"
+version = "0.1.0"
+description = "Banking API testing for PSD2 / Open Banking: mock ASPSP (consent, SCA, AIS, PIS) plus a pytest framework"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [{ name = "Manvi Singh" }]
+keywords = ["psd2", "open-banking", "api-testing", "pytest", "berlin-group",
+            "consent", "sca", "ais", "pis", "fintech"]
+dependencies = []
+
+[project.optional-dependencies]
+test = ["pytest>=8", "pyyaml>=6"]
+
+[project.scripts]
+bankapiscope = "bankapiscope.cli:main"
+
+[project.entry-points.pytest11]
+bankapiscope = "bankapiscope.fixtures"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
