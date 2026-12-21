@@ -5,8 +5,9 @@
 
 ## A budgeting app walks into a bank
 
-Meet Lily Luu. They have accounts at two banks and a budgeting app that
-promises to show both in one place. Before Open Banking, that app had
+Meet Lily Luu. They bank with **Lilium Bank** (fictional, sample BIC
+`LILMDEFFXXX` — the mock bank in this repo) and have a budgeting app
+that promises to show their money in one place. Before Open Banking, that app had
 two options, both bad: ask Lily for their bank passwords and scrape the
 website pretending to be them (screen scraping), or don't exist.
 
@@ -27,7 +28,7 @@ safe.
 | Role | Who | In Lily's story |
 |---|---|---|
 | **PSU** | Payment service user — the customer | Lily |
-| **ASPSP** | Account servicing PSP — the bank holding the account | Lily's two banks |
+| **ASPSP** | Account servicing PSP — the bank holding the account | Lilium Bank |
 | **TPP** | Third-party provider — the app asking for access | The budgeting app |
 | **AISP** | Account information service provider (reads) | The budgeting app, reading balances |
 | **PISP** | Payment initiation service provider (pays) | An app Lily uses to pay their landlord |

@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "bankapiscope"
 version = "0.1.0"
-description = "Banking API testing for PSD2 / Open Banking: mock ASPSP (consent, SCA, AIS, PIS) plus a pytest framework"
+description = "Banking API testing for PSD2 / Open Banking: Lilium Bank mock ASPSP (consent, SCA, AIS, PIS) plus a pytest framework"
 readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "MIT" }

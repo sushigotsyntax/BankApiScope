@@ -1,4 +1,4 @@
-"""Typed-ish client for the mock ASPSP (and, in principle, a real one).
+"""Typed-ish client for the Lilium Bank mock ASPSP (and, in principle, a real one).
 
 Two transports:
 - in-process WSGI (default in tests: fast, no sockets, same code path

@@ -1,4 +1,5 @@
-"""Mock ASPSP: a Berlin Group NextGenPSD2-flavoured WSGI application.
+"""Mock ASPSP — Lilium Bank (fictional, BIC LILMDEFFXXX): a Berlin Group
+NextGenPSD2-flavoured WSGI application.
 
 Inspired by the Berlin Group standard, deliberately not certified and not
 a conformance implementation.  See docs/adr/0002-mock-vs-real-scope.md for
@@ -28,7 +29,7 @@ from .errors import (
     service_blocked,
     unauthorised,
 )
-from .state import BankState, Consent, Payment, Token, utcnow
+from .state import BANK_BIC, BANK_NAME, BankState, Consent, Payment, Token, utcnow
 from .validation import iban_is_valid, normalise_iban, parse_amount
 
 logger = logging.getLogger("bankapiscope.mock")
@@ -183,6 +184,7 @@ class MockBank:
         return {
             "resourceId": account.account_id,
             "iban": account.iban,
+            "bic": account.bic,
             "currency": account.currency,
             "ownerName": account.owner_name,
             "product": account.product,
@@ -191,7 +193,12 @@ class MockBank:
 
     # -- endpoints ---------------------------------------------------------
     def _health(self, environ):
-        return 200, {"status": "ok", "service": "bankapiscope-mock-aspsp"}, {}
+        return 200, {
+            "status": "ok",
+            "service": "bankapiscope-mock-aspsp",
+            "bank": BANK_NAME,
+            "bic": BANK_BIC,
+        }, {}
 
     def _reset(self, environ):
         self.state.reset()

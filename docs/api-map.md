@@ -7,7 +7,8 @@ New to this world? Start here. Four actors, three services, one idea:
 
 - **PSU** (payment service user) — the customer. You, with a bank account.
 - **ASPSP** — the bank holding the account ("account servicing payment
-  service provider"). In BankApiScope, the mock bank plays this role.
+  service provider"). In BankApiScope, **Lilium Bank** plays this role — a fictional bank
+  (sample BIC `LILMDEFFXXX`) seeded with Lily Luu's accounts.
 - **TPP** (third-party provider) — the app asking for access. Roles:
   - **AISP** — account information: read balances/transactions (budgeting apps).
   - **PISP** — payment initiation: start a payment from the customer's account.

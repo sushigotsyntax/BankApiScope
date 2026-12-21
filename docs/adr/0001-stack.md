@@ -11,7 +11,7 @@ stack. CI should be trivial and the mock should run anywhere.
 
 ## Decision
 
-- Mock ASPSP: Python 3.11+ standard library WSGI. No Bottle/FastAPI.
+- Mock ASPSP (Lilium Bank, fictional): Python 3.11+ standard library WSGI. No Bottle/FastAPI.
 - Client: in-process WSGI transport by default, urllib for real HTTP.
   No requests/httpx.
 - Framework: pytest (the one dev dependency), fixtures registered via

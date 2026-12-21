@@ -14,6 +14,7 @@ has two accounts, and a consent scoped to both sees both:
   {
     "resourceId": "acc-current-001",
     "iban": "DE89370400440532013000",
+    "bic": "LILMDEFFXXX",
     "currency": "EUR",
     "ownerName": "Lily Luu",
     "product": "Current account",
@@ -22,6 +23,7 @@ has two accounts, and a consent scoped to both sees both:
   {
     "resourceId": "acc-savings-002",
     "iban": "DE27100777770209299700",
+    "bic": "LILMDEFFXXX",
     "currency": "EUR",
     "ownerName": "Lily Luu",
     "product": "Savings account",

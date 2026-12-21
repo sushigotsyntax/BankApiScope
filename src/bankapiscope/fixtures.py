@@ -2,7 +2,7 @@
 
 Installing bankapiscope makes these available in any suite:
 
-- ``mock_bank``   — fresh in-process mock ASPSP (state reset per test)
+- ``mock_bank``   — fresh in-process Lilium Bank mock ASPSP (state reset per test)
 - ``bank_client`` — unauthenticated client bound to that mock
 - ``ais_client``  — authenticated as the seeded demo AISP
 - ``pis_client``  — authenticated as the seeded demo PISP

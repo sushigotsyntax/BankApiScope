@@ -5,7 +5,8 @@
 Test **sequences and refusals**, not just endpoints. A 200 on
 `GET /v1/accounts` proves little; "denied SCA grants nothing, revoked
 consent grants nothing, another TPP's consent grants nothing" proves the
-bank is doing its job.
+bank (Lilium Bank, the fictional mock ASPSP, BIC `LILMDEFFXXX`) is
+doing its job.
 
 ## Layers
 

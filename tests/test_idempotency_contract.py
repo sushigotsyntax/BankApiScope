@@ -43,6 +43,18 @@ def test_correlation_id_echoed(bank_client):
     assert response.headers["X-Request-ID"] == "corr-123"
 
 
+def test_health_names_lilium_bank(bank_client):
+    response = bank_client.request("GET", "/health", auth=False)
+    assert response.body["bank"] == "Lilium Bank"
+    assert response.body["bic"] == "LILMDEFFXXX"  # fictional sample BIC
+
+
+def test_account_payload_carries_lilium_bic(ais_client, ais_consent):
+    accounts = ais_client.accounts(ais_consent)
+    assert accounts
+    assert all(a["bic"] == "LILMDEFFXXX" for a in accounts)
+
+
 def test_rate_limit_headers_present(ais_client, ais_consent):
     response = ais_client.request(
         "GET", "/v1/accounts", headers={"Consent-ID": ais_consent}

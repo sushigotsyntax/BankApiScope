@@ -10,6 +10,7 @@ from wsgiref.simple_server import make_server
 
 from .client import BankApiClient
 from .mock_bank import create_app
+from .state import BANK_BIC, BANK_NAME
 
 DEBTOR = "DE89370400440532013000"
 CREDITOR = "GB29NWBK60161331926819"
@@ -18,7 +19,8 @@ CREDITOR = "GB29NWBK60161331926819"
 def _serve(args) -> int:
     logging.basicConfig(level=logging.INFO, format="%(message)s")
     with make_server(args.host, args.port, create_app()) as server:
-        print(f"Mock ASPSP on http://{args.host}:{args.port} (Ctrl+C to stop)")
+        print(f"{BANK_NAME} (mock ASPSP, BIC {BANK_BIC}) on "
+              f"http://{args.host}:{args.port} (Ctrl+C to stop)")
         server.serve_forever()
     return 0
 
@@ -26,6 +28,7 @@ def _serve(args) -> int:
 def _smoke(args) -> int:
     """Consent → SCA → accounts, then payment → SCA → status, in-process."""
     client = BankApiClient(app=create_app())
+    print(f"bank: {BANK_NAME} (BIC {BANK_BIC}, fictional)")
     client.authenticate("tpp-full-demo", "full-demo-secret")
     consent_id = client.valid_consent()
     accounts = client.accounts(consent_id)
@@ -45,7 +48,7 @@ def _smoke(args) -> int:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="bankapiscope")
     sub = parser.add_subparsers(dest="command", required=True)
-    serve = sub.add_parser("serve", help="run the mock ASPSP over HTTP")
+    serve = sub.add_parser("serve", help="run the Lilium Bank mock ASPSP over HTTP")
     serve.add_argument("--host", default="127.0.0.1")
     serve.add_argument("--port", type=int, default=8765)
     serve.set_defaults(func=_serve)

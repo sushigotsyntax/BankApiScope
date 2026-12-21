@@ -1,6 +1,7 @@
 # Learning notes — testing banking APIs, PSD2 and Open Banking
 
-BankApiScope has two halves. The first is a tool: a mock ASPSP (bank)
+BankApiScope has two halves. The first is a tool: a mock ASPSP — **Lilium Bank**, a fictional bank (sample BIC
+`LILMDEFFXXX`) —
 plus a pytest framework that exercises consent, SCA, AIS and PIS flows
 end to end. This folder is the second half: the notes behind the tool —
 what PSD2 and Open Banking actually are, why consent is the whole game,
@@ -17,9 +18,11 @@ test all of it.
 - **Future me**, when I need to explain a decision instead of just
   remembering that I made one.
 
-Every example runs against the mock bank in this repo, with its seeded
-synthetic customer ("Lily Luu", two EUR accounts) and seeded TPPs.
-Nothing here touches a real bank, a real account, or real money. The
+Every example runs against Lilium Bank, the mock bank in this repo,
+with its seeded synthetic customer ("Lily Luu", who banks with Lilium:
+two EUR accounts, BIC `LILMDEFFXXX`) and seeded TPPs. Lilium Bank is
+fictional — nothing here touches a real bank, a real account, or real
+money. The
 mock is Berlin Group NextGenPSD2-*flavoured* — inspired by the standard,
 deliberately not a conformance implementation — and each chapter says
 where the mock simplifies reality.

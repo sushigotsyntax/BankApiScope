@@ -42,7 +42,7 @@ thinks it failed while the bank thinks it succeeded.
 
 None of those are endpoint bugs. Every individual call returned
 something defensible. The *system* still misbehaved. That's why this
-repo's mock bank models lifecycles — consent `received → valid /
+repo's mock bank, Lilium Bank, models lifecycles — consent `received → valid /
 rejected / expired / terminatedByTpp`, payment `RCVD → ACTC / RJCT` —
 and why the tests walk those lifecycles including the ugly exits.
 

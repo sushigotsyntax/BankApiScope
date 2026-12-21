@@ -2,7 +2,8 @@
 
 # BankApiScope
 
-**Banking API testing for PSD2 / Open Banking** — a mock ASPSP (bank) plus a
+**Banking API testing for PSD2 / Open Banking** — a mock ASPSP
+(**Lilium Bank**, a fictional bank, sample BIC `LILMDEFFXXX`) plus a
 pytest framework that exercises consent, SCA, AIS and PIS flows end to end.
 
 By Manvi Singh (Sushi), Technical Systems Analyst in Banking, Payments &
@@ -20,15 +21,17 @@ Open Banking bugs rarely live in a single endpoint. They live in the
 *sequence*: consent created but never authorised, SCA denied but data
 still served, an AIS token quietly initiating a payment, a retried payment
 debited twice. BankApiScope makes those sequences testable in milliseconds,
-with a bank you control and can reset.
+with a bank you control and can reset: Lilium Bank, seeded with Lily
+Luu's two EUR accounts. Lilium Bank and its BIC are synthetic — no real
+bank, account or money is involved.
 
 ## Quickstart
 
 ```bash
 pip install -e ".[test]"
 bankapiscope smoke          # consent → SCA → accounts, payment → SCA → ACTC
-python -m pytest -q         # the framework's own suite (38 tests)
-bankapiscope serve          # mock ASPSP on http://127.0.0.1:8765
+python -m pytest -q         # the framework's own suite (40 tests)
+bankapiscope serve          # Lilium Bank mock ASPSP on http://127.0.0.1:8765
 ```
 
 Write a test against the fixtures (auto-registered via pytest entry point):
@@ -54,7 +57,7 @@ Seeded TPPs (synthetic secrets, printed on purpose — this is a test double):
 
 ```
 ┌──────────────┐   fixtures    ┌────────────────┐   WSGI / HTTP   ┌──────────────┐
-│ pytest suite │ ────────────▶ │ BankApiClient  │ ──────────────▶ │  Mock ASPSP  │
+│ pytest suite │ ────────────▶ │ BankApiClient  │ ──────────────▶ │ Lilium Bank  │
 │  (your tests)│               │ auth/consent/  │  Bearer token   │ consent·SCA  │
 └──────────────┘               │ AIS/PIS helpers│  Consent-ID     │ AIS·PIS·CBPII│
         │                      └────────────────┘  Idempotency-Key└──────┬───────┘
@@ -65,7 +68,8 @@ Seeded TPPs (synthetic secrets, printed on purpose — this is a test double):
 └──────────────┘
 ```
 
-- **Mock ASPSP** (`src/bankapiscope/mock_bank.py`): standard-library WSGI,
+- **Mock ASPSP — Lilium Bank** (`src/bankapiscope/mock_bank.py`, BIC
+  `LILMDEFFXXX`, fictional): standard-library WSGI,
   zero dependencies. OAuth2 client-credentials tokens with scopes, consent
   lifecycle (`received → valid / rejected / expired / terminatedByTpp`),
   deterministic SCA simulation, AIS accounts/balances/paginated

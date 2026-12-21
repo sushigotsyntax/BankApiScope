@@ -1,18 +1,20 @@
 openapi: 3.0.3
 info:
-  title: BankApiScope Mock ASPSP
+  title: Lilium Bank — BankApiScope Mock ASPSP
   version: 0.1.0
   description: >
-    Berlin Group NextGenPSD2-flavoured mock bank for PSD2 / Open Banking
-    API testing. Inspired by the standard; not certified, not conformant.
-    Synthetic data only. SCA is simulated via a deterministic decision
+    Lilium Bank is a fictional bank (sample BIC LILMDEFFXXX: LILM =
+    Lilium, DE = Germany, FF = Frankfurt, XXX = head office; no real bank
+    was found with it). Berlin Group NextGenPSD2-flavoured mock ASPSP for
+    PSD2 / Open Banking API testing. Inspired by the standard; not
+    certified, not conformant. Synthetic data only. SCA is simulated via a deterministic decision
     hook (see docs/adr/0002-mock-vs-real-scope.md).
 servers:
   - url: http://127.0.0.1:8765
 paths:
   /health:
     get:
-      summary: Health check
+      summary: Health check (names Lilium Bank and its BIC)
       responses: { "200": { description: OK } }
   /oauth2/token:
     post:
@@ -224,7 +226,9 @@ components:
   schemas:
     AccountRef:
       type: object
-      properties: { iban: { type: string } }
+      properties:
+        iban: { type: string, example: DE89370400440532013000 }
+        bic: { type: string, example: LILMDEFFXXX }
     Amount:
       type: object
       properties:

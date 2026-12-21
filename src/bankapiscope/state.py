@@ -1,8 +1,11 @@
 """In-memory state for the mock ASPSP, with seeded synthetic data.
 
-Everything here is fictional: invented customers, invented IBANs that
-happen to pass mod-97, invented balances.  State lives in one object so
-tests can reset it deterministically (POST /test/reset).
+The mock bank is **Lilium Bank**, Manvi's fictional bank.  Its sample BIC
+``LILMDEFFXXX`` is invented too (LILM = Lilium, DE = Germany, matching the
+seeded DE IBANs, FF = Frankfurt, XXX = head office); no real bank was
+found with it.  Everything here is fictional: invented customers, invented
+IBANs that happen to pass mod-97, invented balances.  State lives in one
+object so tests can reset it deterministically (POST /test/reset).
 """
 
 from __future__ import annotations
@@ -16,6 +19,11 @@ from decimal import Decimal
 
 def utcnow() -> datetime:
     return datetime.now(timezone.utc)
+
+
+# The mock ASPSP's identity. Fictional/synthetic — see module docstring.
+BANK_NAME = "Lilium Bank"
+BANK_BIC = "LILMDEFFXXX"
 
 
 @dataclass
@@ -68,6 +76,7 @@ class Account:
     owner_name: str
     product: str
     balance: Decimal
+    bic: str = BANK_BIC  # every seeded account is held at Lilium Bank
 
 
 # Seeded TPPs. Secrets are synthetic and printed in the README on purpose:

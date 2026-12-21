@@ -4,7 +4,7 @@
 > perfect format you don't.
 
 Copy-paste starting points for API testing work, then exercises against
-the mock bank's synthetic accounts. Seeded data for reference: current
+Lilium Bank's synthetic accounts (fictional bank, BIC `LILMDEFFXXX`). Seeded data for reference: current
 account `acc-current-001` / `DE89370400440532013000` (€4,250.75),
 savings `acc-savings-002` / `DE27100777770209299700` (€12,800.00),
 owner "Lily Luu"; TPPs `tpp-ais-demo`, `tpp-pis-demo`,
