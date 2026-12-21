@@ -116,3 +116,5 @@ not a silent gap.
 ## Licence
 
 MIT — see [LICENSE](LICENSE).
+
+The BankApiScope name, logo and artwork in `assets/` are © 2026 Manvi Singh, all rights reserved; the MIT licence covers the code, not the marks.
