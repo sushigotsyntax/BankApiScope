@@ -92,6 +92,8 @@ ready for QAlytics to ingest alongside defect and traceability evidence.
 
 ## Docs
 
+- [Learning notes](docs/learning/README.md) — PSD2/Open Banking chapters:
+  consent, SCA, AIS, PIS, negative testing, contracts, with exercises.
 - [API map](docs/api-map.md) — AIS, PIS, consent and SCA explained plainly.
 - [Test design](docs/test-design.md) — how flows are tested, negative matrix.
 - [Requirements](docs/requirements.md) — BAS-FR ids traced to tests.

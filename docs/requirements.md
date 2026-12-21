@@ -27,6 +27,7 @@ Status key: ✅ implemented + tested.
 | BAS-FR-20 | OpenAPI spec paths all exist in mock | test_openapi_spec_paths |
 | BAS-FR-21 | Test reset restores seeded state | fixtures (fresh state per test) |
 | BAS-FR-22 | JUnit XML evidence output for QAlytics | examples/evidence sample |
+| BAS-FR-23 | Learning section: PSD2/Open Banking chapters, templates, exercises with answer keys, examples matching mock shapes | docs/learning/ (index + chapters 00–06 + templates) |
 
 Non-functional: standard-library-only runtime; pytest is the only test
 dependency (PyYAML optional for the spec test); structured JSON logs with
