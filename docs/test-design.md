@@ -18,6 +18,10 @@ doing its job.
 3. **Contract tests** (`test_idempotency_contract.py`) — idempotent replay
    and conflict, correlation-ID echo, rate-limit headers, error body
    shape, and OpenAPI-spec-vs-mock path honesty.
+4. **UK Open Banking tests** (`test_uk_open_banking.py`) — the same
+   sequences against the OBIE flavour: permissions enforced per
+   endpoint, consent-bound token or nothing, payment Initiation must
+   match the authorised consent, FAPI header discipline.
 
 ## Negative matrix (extract)
 
@@ -35,6 +39,10 @@ doing its job.
 | Debtor not held at ASPSP | 422 `RESOURCE_UNKNOWN` |
 | Double SCA authorisation | 409 |
 | Idempotency key, different body | 409 `IDEMPOTENCY_CONFLICT` |
+| UK token not bound to a consent | 403 `UK.OBIE.Resource.InvalidConsentStatus` |
+| UK permission missing for endpoint | 403 `UK.OBIE.Resource.InvalidConsentStatus` |
+| UK payment amount changed after authorisation | 400 `UK.OBIE.Resource.ConsentMismatch` |
+| UK missing `x-fapi-financial-id` | 400 `UK.OBIE.Header.Missing` |
 
 ## Determinism
 

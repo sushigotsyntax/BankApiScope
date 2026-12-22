@@ -1,7 +1,8 @@
 """BankApiScope — banking API testing for PSD2 / Open Banking.
 
 A mock ASPSP — Lilium Bank, fictional, BIC LILMDEFFXXX (Berlin Group
-NextGenPSD2-flavoured) — plus a pytest framework
+NextGenPSD2-flavoured and UK Open Banking OBIE-flavoured) — plus a
+pytest framework
 that exercises consent, SCA, AIS and PIS flows end to end.  Synthetic data
 only; inspired by the standard, not certified against it.
 """

@@ -41,6 +41,21 @@ def _smoke(args) -> int:
     print(f"payment {payment['paymentId']}: {payment['transactionStatus']}")
     result = client.authorise_payment(payment["paymentId"], "approve")
     print(f"after SCA: {result['transactionStatus']}")
+    # UK Open Banking flavour: same bank, OBIE shapes.
+    uk = BankApiClient(app=client.app)
+    uk.authenticate("tpp-full-demo", "full-demo-secret")
+    uk.uk_valid_account_consent()
+    uk_accounts = uk.uk_accounts()
+    print(f"uk accounts visible: {[a['AccountId'] for a in uk_accounts]}")
+    # Bound token is AIS-only now; re-authenticate for the payment leg.
+    uk.authenticate("tpp-full-demo", "full-demo-secret")
+    initiation = uk.uk_initiation("04000412345678", "Example Creditor", "25.00")
+    consent = uk.uk_create_payment_consent(initiation)
+    uk.uk_authorise_payment_consent(consent["ConsentId"], "approve")
+    uk_payment = uk.uk_create_domestic_payment(
+        consent["ConsentId"], initiation, idempotency_key="smoke-uk-1"
+    )
+    print(f"uk domestic payment: {uk_payment['Status']}")
     print(json.dumps({"smoke": "ok"}, indent=2))
     return 0
 

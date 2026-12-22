@@ -10,10 +10,12 @@ By Manvi Singh (Sushi), Technical Systems Analyst in Banking, Payments &
 FinTech. Sibling products: **QAlytics** (test-evidence analytics with an
 explainable release-readiness gate) and **MXscope** (ISO 20022 validator).
 
-> Berlin Group NextGenPSD2-*flavoured*, deliberately not certified and not
-> a conformance implementation. Synthetic data only. Where the mock
-> simplifies reality, the docs say so — see
-> [ADR 0002](docs/adr/0002-mock-vs-real-scope.md).
+> Berlin Group NextGenPSD2-*flavoured* **and** UK Open Banking
+> (OBIE)-*flavoured* — one mock bank, two standards — deliberately not
+> certified and not a conformance implementation of either. Synthetic
+> data only. Where the mock simplifies reality, the docs say so — see
+> [ADR 0002](docs/adr/0002-mock-vs-real-scope.md) and
+> [ADR 0003](docs/adr/0003-uk-open-banking-variant.md).
 
 ## Why
 
@@ -30,7 +32,7 @@ bank, account or money is involved.
 ```bash
 pip install -e ".[test]"
 bankapiscope smoke          # consent → SCA → accounts, payment → SCA → ACTC
-python -m pytest -q         # the framework's own suite (40 tests)
+python -m pytest -q         # the framework's own suite (59 tests)
 bankapiscope serve          # Lilium Bank mock ASPSP on http://127.0.0.1:8765
 ```
 
@@ -77,11 +79,23 @@ Seeded TPPs (synthetic secrets, printed on purpose — this is a test double):
   confirmation of funds, idempotency keys, Berlin-Group-style
   `tppMessages` errors, correlation IDs (`X-Request-ID` echoed),
   structured JSON logs (metadata only), rate-limit headers, test reset.
+- **UK Open Banking flavour** (`src/bankapiscope/uk_open_banking.py`,
+  routes under `/open-banking/v3.1/`): account-access consents with a
+  Permissions array and `ExpirationDateTime`, domestic payment consents
+  + domestic payments (Initiation must match the consent exactly), GBP
+  sort-code/account-number identification with GB IBAN alongside,
+  consent-bound access tokens, `Data`/`Links`/`Meta` envelopes, OBIE
+  `UK.OBIE.*` errors, FAPI headers (`x-fapi-financial-id` required,
+  `x-fapi-interaction-id` echoed, `x-idempotency-key`). Same Lilium
+  Bank, same Lily Luu — see the comparison table in
+  [docs/api-map.md](docs/api-map.md).
 - **Client** (`client.py`): in-process WSGI transport for tests, urllib
-  HTTP transport for smoke/demos. Errors raise `BankApiError` carrying the
-  `tppMessages` code — assert on codes, not vibes.
+  HTTP transport for smoke/demos. Errors raise `BankApiError` carrying
+  the Berlin `tppMessages` code or UK `UK.OBIE.*` ErrorCode — assert on
+  codes, not vibes. UK helpers are `uk_*` methods.
 - **Fixtures** (`fixtures.py`): `mock_bank`, `bank_client`, `ais_client`,
-  `pis_client`, `ais_consent`, `live_bank` (real HTTP, ephemeral port).
+  `pis_client`, `ais_consent`, `uk_client`, `uk_account_consent`,
+  `live_bank` (real HTTP, ephemeral port).
 - **Contract**: hand-written `openapi.yaml`, with a test that every spec
   path exists in the mock, so spec and implementation cannot drift silently.
 
@@ -103,15 +117,16 @@ ready for QAlytics to ingest alongside defect and traceability evidence.
 - [Requirements](docs/requirements.md) — BAS-FR ids traced to tests.
 - [ADR 0001](docs/adr/0001-stack.md) — stack: stdlib mock, pytest framework.
 - [ADR 0002](docs/adr/0002-mock-vs-real-scope.md) — mock-vs-real scope.
+- [ADR 0003](docs/adr/0003-uk-open-banking-variant.md) — UK variant design.
 
 ## Honest scope / roadmap
 
 Not implemented, on purpose and in the open: mTLS with QWAC/QSEAL
 certificates and request signing, real redirect/decoupled SCA, Berlin
-Group conformance (field-level optionality, signing profiles), UK Open
-Banking variant (different consent model and error shapes), recurring/
-periodic payments, bulk payments, card accounts. Each is a roadmap item,
-not a silent gap.
+Group or OBIE conformance (field-level optionality, signing profiles),
+FAPI PAR/JAR/JARM and directory onboarding, Confirmation of Payee,
+variable recurring payments, recurring/periodic payments, bulk
+payments, card accounts. Each is a roadmap item, not a silent gap.
 
 ## Licence
 

@@ -23,6 +23,7 @@ from urllib.parse import parse_qs
 
 from .errors import (
     ApiError,
+    UkApiError,
     consent_invalid,
     format_error,
     resource_unknown,
@@ -54,7 +55,7 @@ class MockBank:
         path = environ.get("PATH_INFO", "/")
         try:
             status, body, extra = self._dispatch(method, path, environ)
-        except ApiError as exc:
+        except (ApiError, UkApiError) as exc:
             status, body, extra = exc.status, exc.to_body(), {}
         except Exception:  # pragma: no cover - defensive
             logger.exception("unhandled error")
@@ -70,6 +71,9 @@ class MockBank:
             ("Content-Type", "application/json"),
             ("Content-Length", str(len(payload))),
             ("X-Request-ID", request_id),
+            # FAPI: echo the TPP's interaction id, or mint one.
+            ("x-fapi-interaction-id",
+             environ.get("HTTP_X_FAPI_INTERACTION_ID") or request_id),
             *extra.items(),
         ]
         start_response(f"{status} {_reason(status)}", headers)
@@ -78,6 +82,10 @@ class MockBank:
         return [payload]
 
     def _dispatch(self, method: str, path: str, environ):
+        if path.startswith("/open-banking/"):
+            from .uk_open_banking import UkOpenBanking
+
+            return UkOpenBanking(self).dispatch(method, path, environ)
         routes = [
             ("GET", r"^/health$", self._health),
             ("POST", r"^/oauth2/token$", self._token),
@@ -198,6 +206,7 @@ class MockBank:
             "service": "bankapiscope-mock-aspsp",
             "bank": BANK_NAME,
             "bic": BANK_BIC,
+            "variants": ["berlin-group", "uk-open-banking"],
         }, {}
 
     def _reset(self, environ):
@@ -215,7 +224,13 @@ class MockBank:
             client.client_secret, body.get("client_secret", "")
         ):
             raise unauthorised("Unknown TPP client or bad secret.")
-        requested = set((body.get("scope") or "").split()) or set(client.roles)
+        # UK scope names map onto the same TPP roles: accounts→ais,
+        # payments→pis (real UK tokens are consent-bound; see ADR 0003).
+        aliases = {"accounts": "ais", "payments": "pis"}
+        requested = {
+            aliases.get(scope, scope)
+            for scope in (body.get("scope") or "").split()
+        } or set(client.roles)
         scopes = requested & client.roles
         if requested - client.roles:
             raise service_blocked(

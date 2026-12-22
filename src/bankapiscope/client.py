@@ -101,12 +101,16 @@ class BankApiClient:
               auth=True) -> dict:
         response = self.request(method, path, body, headers, auth=auth)
         if response.status >= 300:
+            # Berlin Group: tppMessages[].code; UK OBIE: Errors[].ErrorCode.
             messages = response.body.get("tppMessages") or [{}]
             first = messages[0]
+            uk_errors = response.body.get("Errors") or [{}]
             raise BankApiError(
                 response.status,
-                first.get("code", "UNKNOWN"),
-                first.get("text", "Request failed."),
+                first.get("code")
+                or uk_errors[0].get("ErrorCode", "UNKNOWN"),
+                first.get("text")
+                or uk_errors[0].get("Message", "Request failed."),
                 response.body,
             )
         return response.body
@@ -214,6 +218,135 @@ class BankApiClient:
             "account": {"iban": iban},
             "instructedAmount": {"currency": currency, "amount": amount},
         })["fundsAvailable"]
+
+    # -- UK Open Banking ---------------------------------------------------
+    # OBIE-flavoured helpers. Every call carries x-fapi-financial-id
+    # (Lilium's synthetic id); authorisation returns a consent-bound
+    # token and, by default, swaps it in as the client's token — that
+    # binding is the UK model, unlike Berlin's Consent-ID header.
+    UK_BASE = "/open-banking/v3.1"
+    UK_FINANCIAL_ID = "lilium-bank-uk-synthetic"
+
+    def _uk_call(self, method, path, body=None, headers=None) -> dict:
+        merged = {"x-fapi-financial-id": self.UK_FINANCIAL_ID}
+        merged.update(headers or {})
+        return self._call(method, path, body, headers=merged)
+
+    def uk_create_account_consent(
+        self,
+        permissions: list[str] | None = None,
+        valid_days: int = 90,
+    ) -> dict:
+        expiration = datetime.now(timezone.utc) + timedelta(days=valid_days)
+        return self._uk_call(
+            "POST", f"{self.UK_BASE}/aisp/account-access-consents",
+            {"Data": {
+                "Permissions": permissions or [
+                    "ReadAccountsDetail", "ReadBalances",
+                    "ReadTransactionsDetail",
+                ],
+                "ExpirationDateTime": expiration.isoformat(),
+            }, "Risk": {}},
+        )["Data"]
+
+    def uk_authorise_account_consent(self, consent_id: str,
+                                     decision: str = "approve",
+                                     adopt_token: bool = True) -> dict:
+        result = self._uk_call(
+            "POST",
+            f"{self.UK_BASE}/aisp/account-access-consents/"
+            f"{consent_id}/authorisations",
+            {"decision": decision},
+        )["Data"]
+        if adopt_token and result.get("AccessToken"):
+            self.access_token = result["AccessToken"]
+        return result
+
+    def uk_valid_account_consent(self, permissions=None) -> str:
+        """Create + authorise; client token becomes consent-bound."""
+        consent_id = self.uk_create_account_consent(permissions)["ConsentId"]
+        self.uk_authorise_account_consent(consent_id, "approve")
+        return consent_id
+
+    def uk_get_account_consent(self, consent_id: str) -> dict:
+        return self._uk_call(
+            "GET",
+            f"{self.UK_BASE}/aisp/account-access-consents/{consent_id}",
+        )["Data"]
+
+    def uk_delete_account_consent(self, consent_id: str) -> dict:
+        return self._uk_call(
+            "DELETE",
+            f"{self.UK_BASE}/aisp/account-access-consents/{consent_id}",
+        )["Data"]
+
+    def uk_accounts(self) -> list[dict]:
+        return self._uk_call(
+            "GET", f"{self.UK_BASE}/aisp/accounts"
+        )["Data"]["Account"]
+
+    def uk_balances(self, account_id: str) -> list[dict]:
+        return self._uk_call(
+            "GET", f"{self.UK_BASE}/aisp/accounts/{account_id}/balances"
+        )["Data"]["Balance"]
+
+    def uk_transactions(self, account_id: str) -> list[dict]:
+        return self._uk_call(
+            "GET", f"{self.UK_BASE}/aisp/accounts/{account_id}/transactions"
+        )["Data"]["Transaction"]
+
+    @staticmethod
+    def uk_initiation(creditor_identification: str, creditor_name: str,
+                      amount: str, reference: str = "Lily Luu payment",
+                      scheme: str = "UK.OBIE.SortCodeAccountNumber",
+                      end_to_end: str = "E2E-001") -> dict:
+        return {
+            "InstructionIdentification": f"INSTR-{end_to_end}",
+            "EndToEndIdentification": end_to_end,
+            "InstructedAmount": {"Amount": amount, "Currency": "GBP"},
+            "CreditorAccount": {
+                "SchemeName": scheme,
+                "Identification": creditor_identification,
+                "Name": creditor_name,
+            },
+            "RemittanceInformation": {"Reference": reference},
+        }
+
+    def uk_create_payment_consent(self, initiation: dict) -> dict:
+        return self._uk_call(
+            "POST", f"{self.UK_BASE}/pisp/domestic-payment-consents",
+            {"Data": {"Initiation": initiation},
+             "Risk": {"PaymentContextCode": "EcommerceGoods"}},
+        )["Data"]
+
+    def uk_authorise_payment_consent(self, consent_id: str,
+                                     decision: str = "approve",
+                                     adopt_token: bool = True) -> dict:
+        result = self._uk_call(
+            "POST",
+            f"{self.UK_BASE}/pisp/domestic-payment-consents/"
+            f"{consent_id}/authorisations",
+            {"decision": decision},
+        )["Data"]
+        if adopt_token and result.get("AccessToken"):
+            self.access_token = result["AccessToken"]
+        return result
+
+    def uk_create_domestic_payment(self, consent_id: str, initiation: dict,
+                                   idempotency_key: str | None = None) -> dict:
+        headers = {}
+        if idempotency_key:
+            headers["x-idempotency-key"] = idempotency_key
+        return self._uk_call(
+            "POST", f"{self.UK_BASE}/pisp/domestic-payments",
+            {"Data": {"ConsentId": consent_id, "Initiation": initiation}},
+            headers=headers,
+        )["Data"]
+
+    def uk_get_domestic_payment(self, payment_id: str) -> dict:
+        return self._uk_call(
+            "GET", f"{self.UK_BASE}/pisp/domestic-payments/{payment_id}"
+        )["Data"]
 
     def reset(self) -> dict:
         return self._call("POST", "/test/reset", {}, auth=False)

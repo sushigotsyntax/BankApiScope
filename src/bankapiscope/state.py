@@ -40,6 +40,12 @@ class Token:
     client_id: str
     scopes: set[str]
     expires_at: datetime
+    # UK Open Banking binds the PSU-authorised access token to one consent
+    # (real flow: authorisation-code grant after redirect SCA; here the
+    # deterministic authorisation hook issues the bound token). Berlin
+    # Group tokens leave these None and present Consent-ID per request.
+    uk_consent_id: str | None = None
+    uk_consent_kind: str | None = None  # "account-access" | "domestic-payment"
 
 
 @dataclass
@@ -109,6 +115,122 @@ SEEDED_ACCOUNTS = [
 ]
 
 
+# --- UK Open Banking flavour -------------------------------------------
+# Same fictional Lilium Bank, UK branch: GBP accounts identified the UK
+# way (sort code + account number) with a GB IBAN alongside. Sort code
+# 04-06-75 and the account numbers are invented; the IBANs pass mod-97
+# and embed LILM, matching the fictional BIC LILMDEFFXXX.
+UK_SORT_CODE = "040675"  # displayed 04-06-75
+
+
+@dataclass
+class UkAccount:
+    account_id: str
+    sort_code: str
+    account_number: str
+    iban: str
+    currency: str
+    owner_name: str
+    nickname: str
+    account_sub_type: str  # CurrentAccount | Savings
+    balance: Decimal
+
+    @property
+    def identification(self) -> str:
+        """UK.OBIE.SortCodeAccountNumber identification: sort+number."""
+        return self.sort_code + self.account_number
+
+
+@dataclass
+class UkAccountAccessConsent:
+    consent_id: str
+    client_id: str
+    permissions: list[str]
+    expiration: datetime | None
+    transaction_from: datetime | None = None
+    transaction_to: datetime | None = None
+    # AwaitingAuthorisation | Authorised | Rejected | Revoked
+    status: str = "AwaitingAuthorisation"
+    created_at: datetime = field(default_factory=utcnow)
+
+
+@dataclass
+class UkDomesticPaymentConsent:
+    consent_id: str
+    client_id: str
+    initiation: dict  # stored verbatim; payment must match it exactly
+    status: str = "AwaitingAuthorisation"  # | Authorised | Rejected | Consumed
+    created_at: datetime = field(default_factory=utcnow)
+
+
+@dataclass
+class UkDomesticPayment:
+    payment_id: str
+    client_id: str
+    consent_id: str
+    initiation: dict
+    debtor_account_id: str
+    # Pending | AcceptedSettlementInProcess |
+    # AcceptedSettlementCompleted | Rejected
+    status: str = "AcceptedSettlementCompleted"
+    created_at: datetime = field(default_factory=utcnow)
+
+
+SEEDED_UK_ACCOUNTS = [
+    UkAccount(
+        account_id="uk-acc-current-001",
+        sort_code=UK_SORT_CODE,
+        account_number="12345678",
+        iban="GB26LILM04067512345678",
+        currency="GBP",
+        owner_name="Lily Luu",
+        nickname="Lily's current account",
+        account_sub_type="CurrentAccount",
+        balance=Decimal("3210.40"),
+    ),
+    UkAccount(
+        account_id="uk-acc-savings-002",
+        sort_code=UK_SORT_CODE,
+        account_number="87654321",
+        iban="GB65LILM04067587654321",
+        currency="GBP",
+        owner_name="Lily Luu",
+        nickname="Lily's savings",
+        account_sub_type="Savings",
+        balance=Decimal("9400.00"),
+    ),
+]
+
+
+def _seed_uk_transactions(account_id: str) -> list[dict]:
+    """12 deterministic synthetic GBP transactions, newest first."""
+    counterparties = [
+        ("Lilium Grocers", "-38.20", "Debit"),
+        ("Employer Payroll", "2600.00", "Credit"),
+        ("City Transport", "-24.50", "Debit"),
+        ("Bookshop Nine Lives", "-16.99", "Debit"),
+    ]
+    txs = []
+    base = datetime(2026, 12, 20, 9, 30, tzinfo=timezone.utc)
+    for i in range(12):
+        name, amount, indicator = counterparties[i % len(counterparties)]
+        when = base - timedelta(days=i)
+        txs.append(
+            {
+                "AccountId": account_id,
+                "TransactionId": f"uk-tx-{account_id}-{i + 1:03d}",
+                "Amount": {"Amount": amount.lstrip("-"), "Currency": "GBP"},
+                "CreditDebitIndicator": indicator,
+                "Status": "Booked",
+                "BookingDateTime": when.isoformat().replace("+00:00", "Z"),
+                "ValueDateTime": when.isoformat().replace("+00:00", "Z"),
+                "TransactionInformation": f"Synthetic entry {i + 1}",
+                "MerchantDetails": {"MerchantName": name},
+            }
+        )
+    return txs
+
+
 def _seed_transactions(account_id: str) -> list[dict]:
     """25 deterministic synthetic transactions, newest first."""
     counterparties = [
@@ -156,6 +278,21 @@ class BankState:
             self.payments: dict[str, Payment] = {}
             # (client_id, idempotency_key) -> (body_fingerprint, payment_id)
             self.idempotency: dict[tuple[str, str], tuple[str, str]] = {}
+            # UK Open Banking state (separate resources, same bank).
+            # Copies, so payment debits don't mutate the seed list.
+            from dataclasses import replace
+
+            self.uk_accounts = {
+                a.account_id: replace(a) for a in SEEDED_UK_ACCOUNTS
+            }
+            self.uk_transactions = {
+                a.account_id: _seed_uk_transactions(a.account_id)
+                for a in SEEDED_UK_ACCOUNTS
+            }
+            self.uk_account_consents: dict[str, UkAccountAccessConsent] = {}
+            self.uk_payment_consents: dict[str, UkDomesticPaymentConsent] = {}
+            self.uk_payments: dict[str, UkDomesticPayment] = {}
+            self.uk_idempotency: dict[tuple[str, str], tuple[str, str]] = {}
             self.request_counts: dict[str, int] = {}
 
     def new_id(self, prefix: str) -> str:

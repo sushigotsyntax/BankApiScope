@@ -1,6 +1,6 @@
 # Requirements
 
-Functional requirements for BankApiScope v1, traced to tests.
+Functional requirements for BankApiScope, traced to tests.
 Status key: ✅ implemented + tested.
 
 | ID | Requirement | Test(s) |
@@ -29,6 +29,15 @@ Status key: ✅ implemented + tested.
 | BAS-FR-22 | JUnit XML evidence output for QAlytics | examples/evidence sample |
 | BAS-FR-24 | Mock ASPSP branded Lilium Bank (fictional, BIC `LILMDEFFXXX`) in health + account payloads | test_health_names_lilium_bank / test_account_payload_carries_lilium_bic |
 | BAS-FR-23 | Learning section: PSD2/Open Banking chapters, templates, exercises with answer keys, examples matching mock shapes | docs/learning/ (index + chapters 00–06 + templates) |
+
+| BAS-FR-25 | UK account-access consent: Permissions array + ExpirationDateTime → `AwaitingAuthorisation` | test_uk_consent_starts_awaiting_authorisation |
+| BAS-FR-26 | UK authorisation issues consent-bound token; unbound/denied/revoked grants nothing | test_uk_unbound / denied / revoked |
+| BAS-FR-27 | UK accounts: sort-code identification + GB IBAN, GBP, Lily Luu, BIC servicer | test_uk_authorised_consent_serves_sort_code_accounts |
+| BAS-FR-28 | UK permissions enforced per endpoint; basic hides detail | test_uk_permissions_are_enforced / basic_permissions |
+| BAS-FR-29 | UK domestic payment consent → authorise → payment, debtor debited | test_uk_domestic_payment_happy_path_debits |
+| BAS-FR-30 | UK payment Initiation must match consent (`ConsentMismatch`); consent single-use | test_uk_payment_initiation_must_match / single_use |
+| BAS-FR-31 | UK `x-idempotency-key` replay + conflict; insufficient funds → `Rejected` | test_uk_single_use_and_idempotent_replay / conflict / insufficient |
+| BAS-FR-32 | FAPI headers: financial-id required, interaction-id echoed; OBIE error shape; UK scope enforcement | test_uk_missing_financial_id / interaction_id / ais_only_token |
 
 Non-functional: standard-library-only runtime; pytest is the only test
 dependency (PyYAML optional for the spec test); structured JSON logs with

@@ -69,7 +69,12 @@ built several:
   its own detailed specification: consent is an "account access consent"
   with permissions arrays, errors look different, and the directory/
   trust framework is centralised. Same idea, different shapes — code
-  written for Berlin Group does not just work against a UK bank.
+  written for Berlin Group does not just work against a UK bank. This
+  mock now speaks both: Lilium Bank's UK flavour lives under
+  `/open-banking/v3.1/`, with Lily Luu's GBP accounts identified by
+  sort code + account number (04-06-75, 12345678) and a GB IBAN
+  alongside. The comparison table in `docs/api-map.md` is the cheat
+  sheet; chapter 02 walks the consent differences.
 - **STET** — the French standard, another flavour again.
 
 In practice this means a TPP integrating across Europe maintains

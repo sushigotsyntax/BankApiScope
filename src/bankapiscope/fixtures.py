@@ -8,6 +8,7 @@ Installing bankapiscope makes these available in any suite:
 - ``pis_client``  — authenticated as the seeded demo PISP
 - ``ais_consent`` — a valid (SCA-approved) consent id for ais_client
 - ``live_bank``   — mock served over real HTTP on an ephemeral port
+- ``uk_client`` / ``uk_account_consent`` — UK Open Banking flavour
 """
 
 from __future__ import annotations
@@ -59,3 +60,22 @@ def live_bank(mock_bank):
     finally:
         server.shutdown()
         thread.join(timeout=5)
+
+
+@pytest.fixture()
+def uk_client(mock_bank):
+    """Authenticated as demo AISP+PISP, ready for UK Open Banking calls.
+
+    Note the UK model: after authorising a consent the client's token
+    becomes consent-bound (see client.uk_authorise_*), so one fixture
+    client carries one consent at a time — like a real TPP session.
+    """
+    client = BankApiClient(app=mock_bank)
+    client.authenticate("tpp-full-demo", "full-demo-secret")
+    return client
+
+
+@pytest.fixture()
+def uk_account_consent(uk_client):
+    """Authorised UK account-access consent id (token now bound to it)."""
+    return uk_client.uk_valid_account_consent()

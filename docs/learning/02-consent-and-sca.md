@@ -89,6 +89,26 @@ POST /v1/consents/consent-…/authorisations
 { "consentId": "consent-…", "consentStatus": "valid", "scaStatus": "finalised" }
 ```
 
+## The UK version of the same story
+
+Cross the Channel and consent changes shape, not meaning. A UK
+account-access consent carries a **Permissions array** — Lily's app
+asks for `ReadAccountsDetail`, `ReadBalances`,
+`ReadTransactionsDetail`, each permission a separate yes — plus an
+`ExpirationDateTime`. States read differently too:
+`AwaitingAuthorisation → Authorised / Rejected / Revoked`. And instead
+of presenting a `Consent-ID` header on every call, the access token
+itself is **bound to the consent** when Lily authorises (real flow:
+redirect SCA under the FAPI security profile, authorisation code,
+token exchange). No bound token, no data — the mock enforces exactly
+that, and enforces permissions per endpoint: a consent with only
+`ReadBalances` cannot list accounts, and basic permissions hide
+merchant detail. For payments, the UK splits what Berlin joins: a
+**domestic payment consent** is authorised first, then the domestic
+payment must repeat its Initiation field for field. Change the amount
+after Lily approved and the bank refuses with
+`UK.OBIE.Resource.ConsentMismatch` — dynamic linking you can test.
+
 ## Expiry, renewal, revocation — the 180-day story
 
 AIS consent doesn't last forever. Under the current rules, Lily must

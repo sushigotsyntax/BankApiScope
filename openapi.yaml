@@ -6,7 +6,9 @@ info:
     Lilium Bank is a fictional bank (sample BIC LILMDEFFXXX: LILM =
     Lilium, DE = Germany, FF = Frankfurt, XXX = head office; no real bank
     was found with it). Berlin Group NextGenPSD2-flavoured mock ASPSP for
-    PSD2 / Open Banking API testing. Inspired by the standard; not
+    PSD2 / Open Banking API testing, plus a UK Open Banking (OBIE)
+    flavour under /open-banking/v3.1/ (see ADR 0003). Inspired by the
+    standards; not
     certified, not conformant. Synthetic data only. SCA is simulated via a deterministic decision
     hook (see docs/adr/0002-mock-vs-real-scope.md).
 servers:
@@ -199,6 +201,134 @@ paths:
                 account: { $ref: "#/components/schemas/AccountRef" }
                 instructedAmount: { $ref: "#/components/schemas/Amount" }
       responses: { "200": { description: fundsAvailable boolean } }
+  # --- UK Open Banking flavour (OBIE-style; see ADR 0003) ---
+  /open-banking/v3.1/aisp/account-access-consents:
+    post:
+      summary: Create UK account-access consent (Permissions array)
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: "#/components/parameters/FapiFinancialId" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [Data]
+              properties:
+                Data:
+                  type: object
+                  required: [Permissions]
+                  properties:
+                    Permissions:
+                      type: array
+                      items: { type: string, example: ReadAccountsDetail }
+                    ExpirationDateTime: { type: string, format: date-time }
+                    TransactionFromDateTime: { type: string, format: date-time }
+                    TransactionToDateTime: { type: string, format: date-time }
+                Risk: { type: object }
+      responses:
+        "201": { description: Consent AwaitingAuthorisation }
+        "400": { $ref: "#/components/responses/UkError" }
+  /open-banking/v3.1/aisp/account-access-consents/{consentId}:
+    get:
+      summary: Read UK account-access consent
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { $ref: "#/components/parameters/ConsentId" }
+        - { $ref: "#/components/parameters/FapiFinancialId" }
+      responses: { "200": { description: Consent }, "404": { $ref: "#/components/responses/UkError" } }
+    delete:
+      summary: Revoke UK account-access consent
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { $ref: "#/components/parameters/ConsentId" }
+        - { $ref: "#/components/parameters/FapiFinancialId" }
+      responses: { "200": { description: Revoked } }
+  /open-banking/v3.1/aisp/account-access-consents/{consentId}/authorisations:
+    post:
+      summary: PSU authorisation simulation; issues consent-bound token
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { $ref: "#/components/parameters/ConsentId" }
+        - { $ref: "#/components/parameters/FapiFinancialId" }
+      responses: { "200": { description: Authorised or Rejected } }
+  /open-banking/v3.1/aisp/accounts:
+    get:
+      summary: List UK accounts (consent-bound token, sort-code identification)
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: "#/components/parameters/FapiFinancialId" }]
+      responses: { "200": { description: Accounts }, "403": { $ref: "#/components/responses/UkError" } }
+  /open-banking/v3.1/aisp/accounts/{accountId}:
+    get:
+      summary: Read one UK account
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { $ref: "#/components/parameters/AccountId" }
+        - { $ref: "#/components/parameters/FapiFinancialId" }
+      responses: { "200": { description: Account } }
+  /open-banking/v3.1/aisp/accounts/{accountId}/balances:
+    get:
+      summary: UK account balances (ReadBalances permission)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { $ref: "#/components/parameters/AccountId" }
+        - { $ref: "#/components/parameters/FapiFinancialId" }
+      responses: { "200": { description: Balances } }
+  /open-banking/v3.1/aisp/accounts/{accountId}/transactions:
+    get:
+      summary: UK account transactions (permission-gated detail)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { $ref: "#/components/parameters/AccountId" }
+        - { $ref: "#/components/parameters/FapiFinancialId" }
+      responses: { "200": { description: Transactions } }
+  /open-banking/v3.1/pisp/domestic-payment-consents:
+    post:
+      summary: Create UK domestic payment consent (Initiation)
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: "#/components/parameters/FapiFinancialId" }]
+      responses:
+        "201": { description: Consent AwaitingAuthorisation }
+        "400": { $ref: "#/components/responses/UkError" }
+  /open-banking/v3.1/pisp/domestic-payment-consents/{consentId}:
+    get:
+      summary: Read UK domestic payment consent
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { $ref: "#/components/parameters/ConsentId" }
+        - { $ref: "#/components/parameters/FapiFinancialId" }
+      responses: { "200": { description: Consent } }
+  /open-banking/v3.1/pisp/domestic-payment-consents/{consentId}/authorisations:
+    post:
+      summary: PSU authorisation simulation; issues consent-bound token
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { $ref: "#/components/parameters/ConsentId" }
+        - { $ref: "#/components/parameters/FapiFinancialId" }
+      responses: { "200": { description: Authorised or Rejected } }
+  /open-banking/v3.1/pisp/domestic-payments:
+    post:
+      summary: Create UK domestic payment (Initiation must match consent)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { $ref: "#/components/parameters/FapiFinancialId" }
+        - name: x-idempotency-key
+          in: header
+          required: false
+          schema: { type: string }
+      responses:
+        "201": { description: AcceptedSettlementCompleted or Rejected }
+        "400": { $ref: "#/components/responses/UkError" }
+        "409": { $ref: "#/components/responses/UkError" }
+  /open-banking/v3.1/pisp/domestic-payments/{paymentId}:
+    get:
+      summary: Read UK domestic payment
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { $ref: "#/components/parameters/PaymentId" }
+        - { $ref: "#/components/parameters/FapiFinancialId" }
+      responses: { "200": { description: Payment } }
+
 components:
   securitySchemes:
     bearerAuth: { type: http, scheme: bearer }
@@ -223,6 +353,11 @@ components:
       in: header
       required: true
       schema: { type: string }
+    FapiFinancialId:
+      name: x-fapi-financial-id
+      in: header
+      required: true
+      schema: { type: string, example: lilium-bank-uk-synthetic }
   schemas:
     AccountRef:
       type: object
@@ -251,3 +386,21 @@ components:
       content:
         application/json:
           schema: { $ref: "#/components/schemas/TppMessages" }
+    UkError:
+      description: UK OBIE-style error (Code + Errors[].ErrorCode)
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              Code: { type: string, example: "400 BadRequest" }
+              Id: { type: string, format: uuid }
+              Message: { type: string }
+              Errors:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    ErrorCode: { type: string, example: UK.OBIE.Field.Invalid }
+                    Message: { type: string }
+                    Path: { type: string, example: Data.Permissions }
