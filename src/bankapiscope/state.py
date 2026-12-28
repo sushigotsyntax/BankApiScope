@@ -10,6 +10,7 @@ object so tests can reset it deterministically (POST /test/reset).
 
 from __future__ import annotations
 
+import copy
 import threading
 import uuid
 from dataclasses import dataclass, field
@@ -271,23 +272,32 @@ class BankState:
 
     def reset(self) -> None:
         with self.lock:
-            self.tpps = {t.client_id: t for t in SEEDED_TPPS}
-            self.accounts = {a.account_id: a for a in SEEDED_ACCOUNTS}
+            # Deep copies of the seed, never the seed objects
+            # themselves: payment debits mutate account balances in
+            # place, so aliasing SEEDED_ACCOUNTS would let a debit
+            # rewrite the seed and survive every reset (and leak into
+            # fresh BankState instances).  Same for TPP role sets.
+            self.tpps = {t.client_id: copy.deepcopy(t) for t in SEEDED_TPPS}
+            self.accounts = {
+                a.account_id: copy.deepcopy(a) for a in SEEDED_ACCOUNTS
+            }
             self.transactions = {
                 a.account_id: _seed_transactions(a.account_id)
                 for a in SEEDED_ACCOUNTS
             }
+            # All runtime state cleared.  Clearing consents also
+            # clears their frequencyPerDay daily access counters,
+            # which live on the Consent objects.
             self.tokens: dict[str, Token] = {}
             self.consents: dict[str, Consent] = {}
             self.payments: dict[str, Payment] = {}
             # (client_id, idempotency_key) -> (body_fingerprint, payment_id)
             self.idempotency: dict[tuple[str, str], tuple[str, str]] = {}
             # UK Open Banking state (separate resources, same bank).
-            # Copies, so payment debits don't mutate the seed list.
-            from dataclasses import replace
-
+            # Deep copies, like the EU accounts above, so payment
+            # debits don't mutate the seed list.
             self.uk_accounts = {
-                a.account_id: replace(a) for a in SEEDED_UK_ACCOUNTS
+                a.account_id: copy.deepcopy(a) for a in SEEDED_UK_ACCOUNTS
             }
             self.uk_transactions = {
                 a.account_id: _seed_uk_transactions(a.account_id)

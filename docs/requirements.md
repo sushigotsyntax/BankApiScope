@@ -25,7 +25,7 @@ Status key: ✅ implemented + tested.
 | BAS-FR-18 | Idempotency conflict → 409 | test_idempotency_conflict |
 | BAS-FR-19 | Correlation ID echoed; rate-limit headers present | test_correlation / rate_limit |
 | BAS-FR-20 | OpenAPI spec paths all exist in mock | test_openapi_spec_paths |
-| BAS-FR-21 | Test reset restores seeded state | fixtures (fresh state per test) |
+| BAS-FR-21 | Test reset restores pristine seeded balances/state (EU + UK, deep-copied seed — debits never mutate it) and clears consents/payments/tokens/idempotency keys + `frequencyPerDay` counters | test_reset |
 | BAS-FR-22 | JUnit XML evidence output for QAlytics | examples/evidence sample |
 | BAS-FR-24 | Mock ASPSP branded Lilium Bank (fictional, BIC `LILMDEFFXXX`) in health + account payloads | test_health_names_lilium_bank / test_account_payload_carries_lilium_bic |
 | BAS-FR-23 | Learning section: PSD2/Open Banking chapters, templates, exercises with answer keys, examples matching mock shapes | docs/learning/ (index + chapters 00–06 + templates) |

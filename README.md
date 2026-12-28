@@ -32,7 +32,7 @@ bank, account or money is involved.
 ```bash
 pip install -e ".[test]"
 bankapiscope smoke          # consent → SCA → accounts, payment → SCA → ACTC
-python -m pytest -q         # the framework's own suite (59 tests)
+python -m pytest -q         # the framework's own suite (76 tests)
 bankapiscope serve          # Lilium Bank mock ASPSP on http://127.0.0.1:8765
 ```
 
@@ -80,7 +80,10 @@ Seeded TPPs (synthetic secrets, printed on purpose — this is a test double):
   PIS SEPA credit transfers (`RCVD → ACTC / RJCT`),
   confirmation of funds, idempotency keys, Berlin-Group-style
   `tppMessages` errors, correlation IDs (`X-Request-ID` echoed),
-  structured JSON logs (metadata only), rate-limit headers, test reset.
+  structured JSON logs (metadata only), rate-limit headers, and test
+  reset (`POST /test/reset` restores pristine seeded balances/state for
+  both variants and clears consents, payments, tokens and the daily
+  `frequencyPerDay` access counters).
 - **UK Open Banking flavour** (`src/bankapiscope/uk_open_banking.py`,
   routes under `/open-banking/v3.1/`): account-access consents with a
   Permissions array and `ExpirationDateTime`, domestic payment consents
