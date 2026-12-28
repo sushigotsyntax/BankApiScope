@@ -123,13 +123,19 @@ sync at 02:00 ──▶ page 1 ──▶ page 2 ──▶ page 3
 ## Frequency limits: the 2 a.m. refresh
 
 Unattended AIS access is capped — the mock's consent carries
-`frequencyPerDay: 4`, mirroring the real-world rule. When Lily is
-actively using the app, access is more generous; when the app refreshes
-in the background, it's rationed, because the bank's infrastructure
-isn't the app's free database. Testers verify the limit is enforced,
-the error is clean, and rate-limit headers tell the client when to come
-back. (The mock returns rate-limit headers but doesn't throttle hard —
-documented simplification, ADR 0002.)
+`frequencyPerDay: 4`, mirroring the real-world rule, and the mock
+enforces it: successful AIS data accesses (accounts, balances,
+transactions — each page counts once) are counted per consent per UTC
+calendar day, and the access that would exceed the consented
+multiplicity gets 403 `ACCESS_EXCEEDED` until the next day. Consent
+management calls and requests rejected before data is served don't
+consume quota. When Lily is actively using the app, a real ASPSP is
+more generous; when the app refreshes in the background, it's rationed,
+because the bank's infrastructure isn't the app's free database.
+Testers verify the limit is enforced, the error is clean, and the
+quota resets on the next calendar day (`tests/test_frequency_limit.py`,
+with an injected clock). (The separate per-minute rate-limit headers
+are still simulation only — documented simplification, ADR 0002.)
 
 ## What goes wrong in real life
 

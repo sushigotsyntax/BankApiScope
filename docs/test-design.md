@@ -34,6 +34,7 @@ doing its job.
 | SCA denied | consent `rejected`, data refused |
 | Consent revoked by TPP | `terminatedByTpp`, data refused |
 | Another TPP's consent | 403 `CONSENT_INVALID` (existence not leaked) |
+| AIS accesses exceed `frequencyPerDay` | 403 `ACCESS_EXCEEDED`; quota resets next UTC day |
 | Amount `10.005` / `-5.00` / float | 400 `FORMAT_ERROR` (amounts are strings) |
 | Creditor IBAN bad checksum | 400 `FORMAT_ERROR` |
 | Debtor not held at ASPSP | 422 `RESOURCE_UNKNOWN` |

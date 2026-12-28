@@ -29,7 +29,12 @@ received ──SCA approve──▶ valid ──expiry──▶ expired
 Only `valid` consents serve data. A consent is scoped (which accounts),
 time-boxed (`validUntil`), and frequency-limited (`frequencyPerDay`) —
 because "the customer said yes once, forever, to everything" is exactly
-what PSD2 exists to prevent, right?
+what PSD2 exists to prevent, right? The frequency limit is enforced:
+successful AIS data accesses (accounts, balances, transactions — each
+page counts once) are counted per consent per UTC calendar day, and
+exceeding the consented multiplicity returns 403 `ACCESS_EXCEEDED`
+until the next day. Consent management calls and requests rejected
+before data is served don't consume quota.
 
 ## The flows in this mock
 
@@ -55,6 +60,7 @@ Berlin-Group-style `tppMessages` with stable codes. The ones that matter:
 | `UNAUTHORISED` | No/expired/bad token (401) |
 | `SERVICE_BLOCKED` | Token scope doesn't cover this service (403) |
 | `CONSENT_INVALID` | Consent missing, unapproved, revoked, expired, or not yours (403) |
+| `ACCESS_EXCEEDED` | Consent's `frequencyPerDay` AIS accesses for today used up (403) |
 | `FORMAT_ERROR` | Malformed IBAN/amount/body (400) |
 | `RESOURCE_UNKNOWN` | Account/payment/consent doesn't exist (404/422) |
 | `IDEMPOTENCY_CONFLICT` | Key reused with a different body (409, extension) |

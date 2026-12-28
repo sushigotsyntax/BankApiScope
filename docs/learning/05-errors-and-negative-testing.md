@@ -39,6 +39,7 @@ fail in more than one way) of category/code/text:
 | 401 | `UNAUTHORISED` | No/bad/expired token | App's token expired overnight; refresh logic broken |
 | 403 | `SERVICE_BLOCKED` | Token scope doesn't cover this service | AIS-only app tries to initiate a payment |
 | 403 | `CONSENT_INVALID` | Consent missing, unapproved, revoked, expired, or not yours | 180-day expiry hits the budgeting app |
+| 403 | `ACCESS_EXCEEDED` | Consent's `frequencyPerDay` AIS accesses for today used up | Background refresh loop polls every minute (chapter 03) |
 | 400 | `FORMAT_ERROR` | Malformed IBAN/amount/body | Amount sent as `10.005` or as a JSON float |
 | 404/422 | `RESOURCE_UNKNOWN` | Account/payment/consent not found | Debtor IBAN not held at this bank |
 | 409 | `IDEMPOTENCY_CONFLICT` | Key reused with a different body | Retry bug or tampering (chapter 04) |

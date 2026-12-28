@@ -75,7 +75,9 @@ Seeded TPPs (synthetic secrets, printed on purpose — this is a test double):
   zero dependencies. OAuth2 client-credentials tokens with scopes, consent
   lifecycle (`received → valid / rejected / expired / terminatedByTpp`),
   deterministic SCA simulation, AIS accounts/balances/paginated
-  transactions, PIS SEPA credit transfers (`RCVD → ACTC / RJCT`),
+  transactions with `frequencyPerDay` enforcement (403
+  `ACCESS_EXCEEDED` once the day's consented multiplicity is used up),
+  PIS SEPA credit transfers (`RCVD → ACTC / RJCT`),
   confirmation of funds, idempotency keys, Berlin-Group-style
   `tppMessages` errors, correlation IDs (`X-Request-ID` echoed),
   structured JSON logs (metadata only), rate-limit headers, test reset.

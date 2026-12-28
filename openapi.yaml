@@ -64,7 +64,14 @@ paths:
                     allAccounts: { type: string, enum: [allAccounts] }
                 recurringIndicator: { type: boolean }
                 validUntil: { type: string, format: date-time }
-                frequencyPerDay: { type: integer }
+                frequencyPerDay:
+                  type: integer
+                  minimum: 1
+                  description: >-
+                    Maximum successful AIS data accesses per UTC
+                    calendar day under this consent (default 4).
+                    Exceeding it returns 403 ACCESS_EXCEEDED until
+                    the next day.
       responses:
         "201": { description: Consent created, status received }
         "400": { $ref: "#/components/responses/Error" }

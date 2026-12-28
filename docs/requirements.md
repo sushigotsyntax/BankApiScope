@@ -38,6 +38,7 @@ Status key: ✅ implemented + tested.
 | BAS-FR-30 | UK payment Initiation must match consent (`ConsentMismatch`); consent single-use | test_uk_payment_initiation_must_match / single_use |
 | BAS-FR-31 | UK `x-idempotency-key` replay + conflict; insufficient funds → `Rejected` | test_uk_single_use_and_idempotent_replay / conflict / insufficient |
 | BAS-FR-32 | FAPI headers: financial-id required, interaction-id echoed; OBIE error shape; UK scope enforcement | test_uk_missing_financial_id / interaction_id / ais_only_token |
+| BAS-FR-33 | `frequencyPerDay` enforced: successful AIS data accesses counted per consent per UTC calendar day; exceeding → 403 `ACCESS_EXCEEDED`; quota resets next day; consent-management/rejected requests don't consume quota; invalid frequency → 400 `FORMAT_ERROR` | test_frequency_limit |
 
 Non-functional: standard-library-only runtime; pytest is the only test
 dependency (PyYAML optional for the spec test); structured JSON logs with

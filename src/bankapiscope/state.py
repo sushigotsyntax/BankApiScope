@@ -13,7 +13,7 @@ from __future__ import annotations
 import threading
 import uuid
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 
 
@@ -58,6 +58,10 @@ class Consent:
     frequency_per_day: int
     status: str = "received"  # received | valid | rejected | expired | terminatedByTpp
     created_at: datetime = field(default_factory=utcnow)
+    # Daily AIS access accounting for frequency_per_day enforcement:
+    # successful AIS data accesses counted per UTC calendar day.
+    access_day: date | None = None
+    accesses_today: int = 0
 
 
 @dataclass

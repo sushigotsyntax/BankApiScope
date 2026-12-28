@@ -17,13 +17,15 @@ import logging
 import re
 import secrets
 import uuid
-from datetime import timedelta
+from datetime import datetime, timedelta
 from decimal import Decimal
+from typing import Callable
 from urllib.parse import parse_qs
 
 from .errors import (
     ApiError,
     UkApiError,
+    access_exceeded,
     consent_invalid,
     format_error,
     resource_unknown,
@@ -45,8 +47,17 @@ def _log(event: str, **fields: object) -> None:
 
 
 class MockBank:
-    def __init__(self, state: BankState | None = None) -> None:
+    def __init__(
+        self,
+        state: BankState | None = None,
+        clock: Callable[[], datetime] | None = None,
+    ) -> None:
         self.state = state or BankState()
+        # Injectable clock (defaults to real UTC now) so tests can
+        # exercise token/consent expiry and the per-calendar-day AIS
+        # frequency limit deterministically.  Berlin Group endpoints
+        # only; the UK variant keeps its own utcnow() calls.
+        self._clock = clock or utcnow
 
     # -- WSGI plumbing -----------------------------------------------------
     def __call__(self, environ, start_response):
@@ -141,7 +152,7 @@ class MockBank:
         if not header.startswith("Bearer "):
             raise unauthorised()
         token = self.state.tokens.get(header[7:])
-        if token is None or token.expires_at < utcnow():
+        if token is None or token.expires_at < self._clock():
             raise unauthorised("Access token is unknown or expired.")
         missing = [s for s in required_scopes if s not in token.scopes]
         if missing:
@@ -172,10 +183,35 @@ class MockBank:
             )
         return consent
 
-    @staticmethod
-    def _refresh_consent(consent: Consent) -> None:
-        if consent.status == "valid" and consent.valid_until < utcnow():
+    def _refresh_consent(self, consent: Consent) -> None:
+        if consent.status == "valid" and consent.valid_until < self._clock():
             consent.status = "expired"
+
+    def _count_ais_access(self, consent: Consent) -> None:
+        """Enforce the consent's frequencyPerDay AIS access limit.
+
+        Counts successful AIS *data* accesses (accounts list/detail,
+        balances, transactions — each paginated request counts once)
+        per consent per UTC calendar day.  Consent management calls
+        (create/status/get/delete/authorise) and requests rejected
+        before data is served do not consume quota, so callers invoke
+        this as the last step before returning data.  Once the day's
+        quota is used up, further accesses fail with Berlin Group
+        ACCESS_EXCEEDED until the next calendar day.
+        """
+        today = self._clock().date()
+        if consent.access_day != today:
+            consent.access_day = today
+            consent.accesses_today = 0
+        if consent.accesses_today >= consent.frequency_per_day:
+            raise access_exceeded(
+                "Access to the account has been exceeding the consented "
+                f"multiplicity of {consent.frequency_per_day} per day."
+            )
+        consent.accesses_today += 1
+        _log("ais_access", consent_id=consent.consent_id,
+             accesses_today=consent.accesses_today,
+             frequency_per_day=consent.frequency_per_day)
 
     def _account_or_404(self, account_id: str, consent: Consent):
         account = self.state.accounts.get(account_id)
@@ -240,7 +276,7 @@ class MockBank:
             value=secrets.token_urlsafe(32),
             client_id=client.client_id,
             scopes=scopes,
-            expires_at=utcnow() + timedelta(seconds=TOKEN_TTL_SECONDS),
+            expires_at=self._clock() + timedelta(seconds=TOKEN_TTL_SECONDS),
         )
         self.state.tokens[token.value] = token
         _log("token_issued", client_id=client.client_id, scopes=sorted(scopes))
@@ -268,22 +304,36 @@ class MockBank:
                 )
         valid_until_raw = body.get("validUntil")
         try:
-            from datetime import datetime
-
             valid_until = datetime.fromisoformat(
                 str(valid_until_raw).replace("Z", "+00:00")
             )
             if valid_until.tzinfo is None:
-                valid_until = valid_until.replace(tzinfo=utcnow().tzinfo)
+                valid_until = valid_until.replace(
+                    tzinfo=self._clock().tzinfo)
         except (ValueError, TypeError):
             raise format_error("validUntil must be an ISO 8601 date-time.")
+        # frequencyPerDay is enforced on AIS data access (see
+        # _count_ais_access), so it must be a usable positive integer.
+        # No upper cap: real ASPSPs cap unattended access at 4/day,
+        # but the mock lets tests/demos consent to more.
+        frequency_raw = body.get("frequencyPerDay", 4)
+        try:
+            if isinstance(frequency_raw, bool) or not isinstance(
+                frequency_raw, (int, str)
+            ):
+                raise ValueError
+            frequency_per_day = int(frequency_raw)
+        except ValueError:
+            raise format_error("frequencyPerDay must be a positive integer.")
+        if frequency_per_day < 1:
+            raise format_error("frequencyPerDay must be a positive integer.")
         consent = Consent(
             consent_id=self.state.new_id("consent"),
             client_id=token.client_id,
             access_accounts=accounts,
             recurring=bool(body.get("recurringIndicator", False)),
             valid_until=valid_until,
-            frequency_per_day=int(body.get("frequencyPerDay", 4)),
+            frequency_per_day=frequency_per_day,
         )
         self.state.consents[consent.consent_id] = consent
         _log("consent_created", consent_id=consent.consent_id,
@@ -367,12 +417,14 @@ class MockBank:
             if consent.access_accounts == ["*"]
             or a.iban in consent.access_accounts
         ]
+        self._count_ais_access(consent)
         return 200, {"accounts": accounts}, self._rate_headers(token.client_id)
 
     def _account(self, environ, id):
         token = self._auth(environ, "ais")
         consent = self._consent_for(environ, token)
         account = self._account_or_404(id, consent)
+        self._count_ais_access(consent)
         return 200, {"account": self._account_view(account)}, \
             self._rate_headers(token.client_id)
 
@@ -380,6 +432,7 @@ class MockBank:
         token = self._auth(environ, "ais")
         consent = self._consent_for(environ, token)
         account = self._account_or_404(id, consent)
+        self._count_ais_access(consent)
         return 200, {
             "account": {"iban": account.iban},
             "balances": [
@@ -412,6 +465,7 @@ class MockBank:
                 "href": f"/v1/accounts/{id}/transactions"
                         f"?page={page + 1}&pageSize={page_size}"
             }
+        self._count_ais_access(consent)
         return 200, {
             "account": {"iban": account.iban},
             "transactions": {"booked": slice_, "pending": []},
@@ -598,5 +652,8 @@ def _reason(status: int) -> str:
     }.get(status, "OK")
 
 
-def create_app(state: BankState | None = None) -> MockBank:
-    return MockBank(state)
+def create_app(
+    state: BankState | None = None,
+    clock: Callable[[], datetime] | None = None,
+) -> MockBank:
+    return MockBank(state, clock=clock)

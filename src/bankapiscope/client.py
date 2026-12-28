@@ -131,7 +131,8 @@ class BankApiClient:
 
     # -- consent (AIS) -----------------------------------------------------
     def create_consent(self, ibans: list[str] | None = None,
-                       valid_days: int = 90, recurring: bool = True) -> dict:
+                       valid_days: int = 90, recurring: bool = True,
+                       frequency_per_day: int = 4) -> dict:
         access = (
             {"accounts": [{"iban": iban} for iban in ibans]}
             if ibans else {"allAccounts": "allAccounts"}
@@ -141,7 +142,7 @@ class BankApiClient:
             "access": access,
             "recurringIndicator": recurring,
             "validUntil": valid_until.isoformat(),
-            "frequencyPerDay": 4,
+            "frequencyPerDay": frequency_per_day,
         })
 
     def authorise_consent(self, consent_id: str,
@@ -159,9 +160,11 @@ class BankApiClient:
     def delete_consent(self, consent_id: str) -> dict:
         return self._call("DELETE", f"/v1/consents/{consent_id}")
 
-    def valid_consent(self, ibans: list[str] | None = None) -> str:
+    def valid_consent(self, ibans: list[str] | None = None,
+                      frequency_per_day: int = 4) -> str:
         """Create + SCA-approve a consent; return its id. Test shorthand."""
-        consent_id = self.create_consent(ibans)["consentId"]
+        consent_id = self.create_consent(
+            ibans, frequency_per_day=frequency_per_day)["consentId"]
         self.authorise_consent(consent_id, "approve")
         return consent_id
 

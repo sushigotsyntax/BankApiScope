@@ -50,6 +50,11 @@ def service_blocked(text: str) -> ApiError:
     return ApiError(403, "SERVICE_BLOCKED", text)
 
 
+def access_exceeded(text: str) -> ApiError:
+    """Berlin Group ACCESS_EXCEEDED: consented daily AIS multiplicity used up."""
+    return ApiError(403, "ACCESS_EXCEEDED", text)
+
+
 class UkApiError(Exception):
     """UK Open Banking (OBIE-flavoured) error model.
 
